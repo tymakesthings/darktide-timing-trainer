@@ -158,7 +158,7 @@ mod.kb_toggle_hud = function()
 	hud.set_visible(not cur and controller:is_active())
 end
 
-mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|dump>", function(sub, arg)
+mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|dump|spike>", function(sub, arg)
 	if sub == "start" and arg then
 		local res = controller:start(arg)
 		if not res.ok then
@@ -186,7 +186,23 @@ mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|
 				tostring(r.delta_ms), tostring(r.dodge_angle_deg), tostring(r.ping_slack_ms)))
 		end
 		mod:echo(string.format("[DTT] Dumped %d recent reps to DMF log.", #reps))
+	elseif sub == "spike" then
+		if gate.game_mode_name() ~= "shooting_range" or not gate.is_local_server() then
+			mod:echo("[DTT] ERR_OUTSIDE_SHOOTING_RANGE: /dtt spike runs only in local shooting_range.")
+			return
+		end
+		local ok, spike = pcall(function()
+			return mod:io_dofile("darktide_timing_trainer/spike/dtt_spike")
+		end)
+		if not ok or type(spike) ~= "table" or type(spike.run_checks) ~= "function" then
+			mod:echo("[DTT] Failed to load spike/dtt_spike.lua: " .. tostring(spike))
+			return
+		end
+		local run_ok, run_err = pcall(spike.run_checks, mod)
+		if not run_ok then
+			mod:echo("[DTT] spike.run_checks failed: " .. tostring(run_err))
+		end
 	else
-		mod:echo("[DTT] Usage: /dtt <start <id>|stop|list|ping <ms>|clutter <n>|dump>")
+		mod:echo("[DTT] Usage: /dtt <start <id>|stop|list|ping <ms>|clutter <n>|dump|spike>")
 	end
 end)
