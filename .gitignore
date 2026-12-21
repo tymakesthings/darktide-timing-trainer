@@ -1,0 +1,26 @@
+# OS & Editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+
+# Local gitignored config & logs
+*.local.lua
+*.log
+tmp/
+
+# Secrets & credentials
+.env
+.env.*
+*.pem
+*.key
+credentials*
+secrets*
+
+# Compiled Lua & patch rejects
+*.luac
+luac.out
+*.orig
+*.rej
