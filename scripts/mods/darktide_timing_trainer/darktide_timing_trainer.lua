@@ -1,0 +1,192 @@
+--- Single Composition Root for darktide_timing_trainer (ADR-0001).
+-- Wires pure core/ to thin shell/ adapters, validates ports, and exposes DMF commands/keybinds.
+
+local mod = get_mod("darktide_timing_trainer")
+
+-- DMF does not add the mod directory to Lua's package.path. Install a narrow loader shim
+-- so mod-local require("core.*"), require("ports.*"), and require("shell.*") resolve via
+-- mod:io_dofile while keeping core/ untouched and testable under standalone LuaJIT.
+local MOD_ROOT_PREFIX = "darktide_timing_trainer/scripts/mods/darktide_timing_trainer/"
+local mod_searchers = package.searchers or package.loaders
+if mod_searchers and not mod._dtt_loader_installed then
+	mod._dtt_loader_installed = true
+	table.insert(mod_searchers, 1, function(modname)
+		if modname:match("^core%.") or modname:match("^ports%.") or modname:match("^shell%.") then
+			local rel_path = MOD_ROOT_PREFIX .. modname:gsub("%.", "/")
+			return function()
+				return mod:io_dofile(rel_path)
+			end
+		end
+	end)
+end
+
+local DrillController = require("core.drill_controller")
+local drill_catalog = require("core.drill_catalog")
+local port_contracts = require("ports.port_contracts")
+
+local environment_gate = require("shell.environment_gate")
+local diagnostics_sink = require("shell.diagnostics_sink")
+local hud_element_trainer = require("shell.hud_element_trainer")
+local hook_adapter_mod = require("shell.hook_adapter")
+local player_adapter_mod = require("shell.player_adapter")
+local spawner_adapter_mod = require("shell.spawner_adapter")
+local lifecycle = require("shell.lifecycle")
+
+local controller = nil
+local spawner_adapter = nil
+local runtime_overrides = {}
+local active_drill_index = 1
+local phase1_drills = drill_catalog.list_by_phase(1)
+
+local function read_saved_options()
+	return {
+		hud_enabled = mod:get("hud_enabled"),
+		show_telegraph_timer = mod:get("show_telegraph_timer"),
+		hud_scale = mod:get("hud_scale"),
+		ping_model = mod:get("ping_model"),
+		ping_buffer_ms = mod:get("ping_buffer_ms"),
+		clutter_count = mod:get("clutter_count"),
+		auto_rep = mod:get("auto_rep"),
+		reset_resources_between_reps = mod:get("reset_resources_between_reps"),
+		loop_duration_s = mod:get("loop_duration_s"),
+		strict_zero_hp = mod:get("strict_zero_hp"),
+		log_reps_to_console = mod:get("log_reps_to_console"),
+	}
+end
+
+local diagnostics = diagnostics_sink.new(mod, read_saved_options)
+local gate = environment_gate.new()
+local hud = hud_element_trainer.new(mod)
+
+local hook_adapter = hook_adapter_mod.new(
+	mod,
+	function(ev)
+		if controller then
+			controller:handle_event(ev)
+		end
+	end,
+	function()
+		return controller ~= nil and controller:is_active()
+	end,
+	function()
+		return spawner_adapter ~= nil and spawner_adapter.is_unperceivable_suppressed()
+	end
+)
+
+local player_adapter = player_adapter_mod.new(hook_adapter, mod)
+spawner_adapter = spawner_adapter_mod.new(mod, hook_adapter, player_adapter)
+player_adapter.set_despawn_fn(spawner_adapter.despawn_unit)
+
+local ports = {
+	clock = {
+		now_s = function()
+			return Managers.time and Managers.time:time("gameplay") or 0
+		end,
+	},
+	gate = gate,
+	spawner = spawner_adapter,
+	player = player_adapter,
+	hud = hud,
+	diagnostics = diagnostics,
+	settings = {
+		get_saved = read_saved_options,
+		set_saved = function(k, v)
+			mod:set(k, v)
+		end,
+	},
+}
+
+local pcheck = port_contracts.validate(ports)
+if not pcheck.ok then
+	mod:error("[DTT][" .. pcheck.code .. "] " .. tostring(pcheck.detail))
+	return
+end
+
+controller = DrillController.new(ports, {
+	saved_global = read_saved_options(),
+	runtime_overrides = runtime_overrides,
+})
+
+lifecycle.attach(mod, controller, diagnostics)
+
+mod.update = function(dt)
+	if controller and controller:is_active() then
+		controller:update(dt)
+	end
+end
+
+local function chat_active()
+	return Managers and Managers.ui and Managers.ui.chat_using_input and Managers.ui:chat_using_input()
+end
+
+mod.kb_start_stop_drill = function()
+	if chat_active() then
+		return
+	end
+	if controller:is_active() then
+		controller:stop("keybind")
+	else
+		local spec = phase1_drills[active_drill_index]
+		if spec then
+			controller:start(spec.id)
+		end
+	end
+end
+
+mod.kb_next_drill = function()
+	if chat_active() then
+		return
+	end
+	active_drill_index = (active_drill_index % #phase1_drills) + 1
+	local spec = phase1_drills[active_drill_index]
+	mod:echo("[DTT] Selected: " .. mod:localize(spec.display_name_key))
+end
+
+mod.kb_restart_rep = function()
+	if chat_active() then
+		return
+	end
+	controller:next_rep()
+end
+
+mod.kb_toggle_hud = function()
+	if chat_active() then
+		return
+	end
+	local cur = mod:get("hud_enabled")
+	mod:set("hud_enabled", not cur)
+	hud.set_visible(not cur and controller:is_active())
+end
+
+mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|dump>", function(sub, arg)
+	if sub == "start" and arg then
+		local res = controller:start(arg)
+		if not res.ok then
+			mod:echo("[DTT] " .. res.code .. ": " .. tostring(res.detail))
+		end
+	elseif sub == "stop" then
+		controller:stop("command")
+	elseif sub == "list" then
+		local all = drill_catalog.list()
+		for i = 1, #all do
+			mod:echo(string.format("[P%d] %s (%s)", all[i].phase, all[i].id, all[i].archetype))
+		end
+	elseif sub == "ping" and tonumber(arg) then
+		runtime_overrides.ping_buffer_ms = math.floor(tonumber(arg))
+		mod:echo("[DTT] runtime ping_buffer_ms=" .. tostring(runtime_overrides.ping_buffer_ms))
+	elseif sub == "clutter" and tonumber(arg) then
+		runtime_overrides.clutter_count = math.floor(tonumber(arg))
+		mod:echo("[DTT] runtime clutter_count=" .. tostring(runtime_overrides.clutter_count))
+	elseif sub == "dump" then
+		local reps = controller:recent_reps(10)
+		for i = 1, #reps do
+			local r = reps[i]
+			mod:info(string.format("[DTT DUMP] #%s %s %s %s delta=%s angle=%s slack=%s",
+				tostring(r.rep_id), tostring(r.drill_id), tostring(r.grade), tostring(r.fail_reason),
+				tostring(r.delta_ms), tostring(r.dodge_angle_deg), tostring(r.ping_slack_ms)))
+		end
+		mod:echo(string.format("[DTT] Dumped %d recent reps to DMF log.", #reps))
+	else
+		mod:echo("[DTT] Usage: /dtt <start <id>|stop|list|ping <ms>|clutter <n>|dump>")
+	end
+end)
