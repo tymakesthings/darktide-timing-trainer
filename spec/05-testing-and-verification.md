@@ -13,7 +13,7 @@ Three-layer verification strategy enabling fast offline iteration on macOS while
 - `math_geo_test.lua`: horizontal angle accuracy (`0 deg` back-dodge, `90 deg` left/right perpendicular, `180 deg` forward, vertical `Z` ignored), **non-zero camera yaw rotation checks** (verifying input-local dodge vectors rotate cleanly into world space), zero-vector refusal (`ERR_DEGENERATE_VECTOR`).
 - `options_test.lua`: full 4-tier precedence matrix (`runtime > saved > preset > default`), boundary enforcement (`ping_buffer_ms` `0..250`, `clutter_count` `0..15`), cross-field check (`cue_jitter_min_s <= cue_jitter_max_s`), safe fallback with `ERR_INVALID_OPTION`.
 - `policy_gate_test.lua`: allows ONLY `shooting_range` + `is_server == true`; rejects `hub`, `coop_complete_objective`, `survival`, `expedition`, `nil`, and `is_server == false` with `ERR_OUTSIDE_SHOOTING_RANGE` / `ERR_NOT_LOCAL_SERVER`.
-- `drill_catalog_test.lua`: validates every one of the 22 V1 drills has valid ID, phase, archetype, non-empty `breeds`, valid angle preset, and positive mastery streak.
+- `drill_catalog_test.lua`: validates every one of the 23 V1 drills has valid ID, phase, archetype, non-empty `breeds`, valid angle preset, and positive mastery streak.
 - `session_stats_test.lua`: streak increment/reset, `CANCELLED` neutrality, `TIGHT_PING` distinct from `CLEAN`, median delta computation, fail-reason counts.
 - `ring_buffer_test.lua`: exact circular overwrite at `capacity = 256`, ordering preservation, zero unbounded growth (`INV-8`).
 
@@ -76,7 +76,7 @@ Run inside `<Darktide>/mods/darktide_timing_trainer/` with DMF Developer Mode en
 
 ### 3.3 Phase 2 In-Game Tests
 - `W-P2-1`: Run `chaos_spawn`, `plague_ogryn`, `beast_of_nurgle`, `daemonhost` — verify Daemonhost aggros immediately, Beast vomit buff triggers `FAIL_HIT`, and auto-release works cleanly for `grabbed`, `consumed`, and `warp_grabbed`.
-- `W-P2-2`: Run `twin_rinda`, `scab_captain`, `rager_combo`, `bulwark_bait` — verify `renegade_twin_captain_two` spawns melee Rinda, Bulwark open-shield window tracks properly, and resources fully restore between reps (including corruption damage).
+- `W-P2-2`: Run `twin_rinda`, `scab_captain`, `dreg_rager`, `scab_rager`, `bulwark_bait` — verify `renegade_twin_captain_two` spawns melee Rinda, Bulwark open-shield window tracks properly, and resources fully restore between reps (including corruption damage).
 
 ### 3.4 Phase 3 & Coexistence Stress Tests
 - `W-P3-1`: Run `audio_roulette`, `crusher_plus_disabler`, `hound_plus_burster`, and `horde_clutter = 12` — confirm smooth frame times, clean dual-threat resolution, and zero orphaned poxwalkers after `/dtt stop`.

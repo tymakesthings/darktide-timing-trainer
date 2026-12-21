@@ -3,9 +3,9 @@ local catalog = require("core.drill_catalog")
 
 local M = {}
 
-function M.contains_all_22_v1_drills_with_valid_schema()
+function M.contains_all_23_v1_drills_with_valid_schema()
 	local all = catalog.list()
-	assert.eq(#all, 22, "expected 22 V1 drills")
+	assert.eq(#all, 23, "expected 23 V1 drills")
 	local seen = {}
 	for _, spec in ipairs(all) do
 		assert.truthy(spec.id and #spec.id > 0)
@@ -26,12 +26,23 @@ function M.lookup_returns_ok_or_err_unknown_drill()
 	local crusher = assert.is_ok(catalog.get("crusher_overhead"))
 	assert.eq(crusher.allow_parry, true)
 
+	local dreg = assert.is_ok(catalog.get("dreg_rager"))
+	assert.eq(dreg.archetype, "RHYTHM_LOOP")
+	assert.eq(#dreg.breeds, 1)
+	assert.eq(dreg.breeds[1], "cultist_berzerker")
+
+	local scab = assert.is_ok(catalog.get("scab_rager"))
+	assert.eq(scab.archetype, "RHYTHM_LOOP")
+	assert.eq(#scab.breeds, 1)
+	assert.eq(scab.breeds[1], "renegade_berzerker")
+
+	assert.is_err(catalog.get("rager_combo"), "ERR_UNKNOWN_DRILL_ID")
 	assert.is_err(catalog.get("does_not_exist"), "ERR_UNKNOWN_DRILL_ID")
 end
 
 function M.list_by_phase_matches_roadmap()
 	assert.eq(#catalog.list_by_phase(1), 11)
-	assert.eq(#catalog.list_by_phase(2), 8)
+	assert.eq(#catalog.list_by_phase(2), 9)
 	assert.eq(#catalog.list_by_phase(3), 3)
 end
 

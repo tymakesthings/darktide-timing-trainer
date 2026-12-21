@@ -8,7 +8,7 @@ Every V1 drill belongs to one of **4 reusable Archetypes** and **3 Delivery Phas
 
 ---
 
-## 1. Summary Table (22 V1 Entries)
+## 1. Summary Table (23 V1 Entries)
 
 | Phase | Drill ID | Name | Archetype | Primary Breed ID(s) | Valid Counter(s) |
 | :---: | :--- | :--- | :--- | :--- | :--- |
@@ -29,7 +29,8 @@ Every V1 drill belongs to one of **4 reusable Archetypes** and **3 Delivery Phas
 | 2 | `daemonhost` | Daemonhost Survival Arc | 3 (`RHYTHM_LOOP`) | `chaos_daemonhost` | Arc dodge-slide, zero guard-break |
 | 2 | `twin_rinda` | Karnak Twin — Rinda (Melee) | 3 (`RHYTHM_LOOP`) | `renegade_twin_captain_two` | Diagonal dodge / parry sweeps & dashes |
 | 2 | `scab_captain` | Scab Captain Duel | 3 (`RHYTHM_LOOP`) | `renegade_captain` | Dodge plasma, parry/dodge melee, shield burst |
-| 2 | `rager_combo` | Rager Flurry Cadence | 3 (`RHYTHM_LOOP`) | `cultist_berzerker` / `renegade_berzerker` | Block/parry/dodge flurry, 0 HP bleed |
+| 2 | `dreg_rager` | Dreg Rager Flurry | 3 (`RHYTHM_LOOP`) | `cultist_berzerker` | Block/parry/dodge fast flurry, 0 HP bleed |
+| 2 | `scab_rager` | Scab Rager Flurry | 3 (`RHYTHM_LOOP`) | `renegade_berzerker` | Block/parry/dodge flurry, 0 HP bleed |
 | 2 | `bulwark_bait` | Bulwark Bait & Open | 3 (`RHYTHM_LOOP`) | `chaos_ogryn_bulwark` | Dodge/block swing, strike open window |
 | 3 | `audio_roulette` | Blind Audio Roulette | 4 (`MULTI_THREAT`) | Pool: `trapper`, `hound`, `poxburster`, `sniper`, `blind_backstab` | Correct per-threat counter |
 | 3 | `crusher_plus_disabler` | Crusher + Disabler Split | 4 (`MULTI_THREAT`) | `chaos_ogryn_executor` + (`renegade_netgunner` or `chaos_hound`) | Clear both threats without panic |
@@ -232,8 +233,8 @@ All Archetype 3 drills run continuous survival loops (`loop_duration_s = 30s` de
 - **Spawn Preset:** `front` (`7..9m`).
 - **Graded Events:** Dodge plasma pistol shots, parry/dodge melee chains, zero HP damage or shield-burst knockdowns.
 
-### 3.7 `rager_combo` — Rager Flurry Cadence
-- **Breeds:** `cultist_berzerker` (Dreg Rager) or `renegade_berzerker` (Scab Rager)
+### 3.7 `dreg_rager` & `scab_rager` — Rager Flurry Drills
+- **Breeds:** Isolated per drill — `dreg_rager` spawns `cultist_berzerker` (Dreg Rager); `scab_rager` spawns `renegade_berzerker` (Scab Rager).
 - **Key Actions:**
   - **Dreg (`cultist_berzerker_actions.lua`):** `attack_move_combo_01_fast` (7 hits: `0.667, 1.357, 1.429, 2.119, 2.167, 2.881, 2.952s`), `attack_move_combo_08_fast` (5 hits: `0.500, 1.194, 1.250, 2.167, 2.889s`). **`ignore_blocked = true`** — per `minion_attack.lua:1274`, blocked hits do **not** interrupt the combo (they swing through your block), NOT that the attack is unblockable.
   - **Scab (`renegade_berzerker_actions.lua`):** `attack_combo_01` (7 hits: `0.747, 1.520, 1.600, 2.373, 2.427, 3.227, 3.307s`). **`ignore_blocked = true`** (same non-interrupting combo behavior).

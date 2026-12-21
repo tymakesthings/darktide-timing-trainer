@@ -237,7 +237,7 @@ end
 
 3. **`RhythmLoopEvaluator` (`core/evaluators/rhythm_loop_evaluator.lua`)**
    - States: `RUNNING_LOOP -> RESOLVED`
-   - Handles: `chaos_spawn`, `plague_ogryn`, `beast_of_nurgle`, `daemonhost`, `twin_rinda`, `scab_captain`, `rager_combo`, `bulwark_bait`.
+   - Handles: `chaos_spawn`, `plague_ogryn`, `beast_of_nurgle`, `daemonhost`, `twin_rinda`, `scab_captain`, `dreg_rager`, `scab_rager`, `bulwark_bait`.
    - Tracks `elapsed_s` up to `loop_duration_s`.
    - Immediate fail on: `player_disabled`, `hp_damage > 0` (when `strict_zero_hp = true`), `block_broken == true`, or `chaos_beast_of_nurgle_hit_by_vomit` buff applied (when strict).
    - Tracks advisory tags: `DODGE_FATIGUE` (`consecutive_dodges > dr_start`), `RIGHT_DODGE` (Chaos Spawn grab dodged right), `SHIELD_WINDOW_HIT` (Bulwark struck during open timing).

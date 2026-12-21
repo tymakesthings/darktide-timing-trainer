@@ -42,7 +42,7 @@ function M.daemonhost_guard_break_and_hp_damage_fail()
 	assert.eq(r1.grade, "FAIL")
 	assert.eq(r1.fail_reason, "FAIL_GUARD_BREAK")
 
-	local ev2 = make_eval("rager_combo", { strict_zero_hp = true })
+	local ev2 = make_eval("dreg_rager", { strict_zero_hp = true })
 	ev2:tick(10.0)
 	local r2 = ev2:handle_event({ kind = "player_damaged", t = 12.0, unit_id = 300, hp_damage = 12, toughness_damage = 0 })
 	assert.eq(r2.grade, "FAIL")

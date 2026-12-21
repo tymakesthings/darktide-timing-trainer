@@ -5,10 +5,10 @@
 - **Requirements:** `INV-5`, `INV-6`, `EVAL-1..6`, `PING-1..3`, `PARRY-1..2`, `DRILL-1`
 
 ## Context
-V1 spans 22 distinct drills across disablers, specials, elites, backstab audio, ranged volleys, bosses, and multi-threat audio roulette. Writing 22 bespoke state machines would duplicate timing math, vector math, ping-margin calculations, and streak accounting 22 times—inviting drift bugs and inconsistent grading. Additionally, the Psykhanium runs locally at `0ms` ping, creating a dangerous muscle-memory trap where last-frame Hound pushes and Trapper dodges pass locally but fail on `60–100ms` live Havoc servers.
+V1 spans 23 distinct drills across disablers, specials, elites, backstab audio, ranged volleys, bosses, and multi-threat audio roulette. Writing 23 bespoke state machines would duplicate timing math, vector math, ping-margin calculations, and streak accounting 23 times—inviting drift bugs and inconsistent grading. Additionally, the Psykhanium runs locally at `0ms` ping, creating a dangerous muscle-memory trap where last-frame Hound pushes and Trapper dodges pass locally but fail on `60–100ms` live Havoc servers.
 
 ## Decision
-Model all 22 V1 drills declaratively in `core/drill_catalog.lua` and evaluate every drill with exactly **4 pure evaluator archetypes**:
+Model all 23 V1 drills declaratively in `core/drill_catalog.lua` and evaluate every drill with exactly **4 pure evaluator archetypes**:
 1. `SingleCueEvaluator` — cue start -> reaction delta + horizontal angle + optional parry/slide check.
 2. `InterceptPushEvaluator` — leap/lunge approach -> push/cleave intercept window + optional mandatory Step 2 back-dodge (Poxburster).
 3. `RhythmLoopEvaluator` — sustained 15–120s boss/elite survival tracking HP damage, guard-breaks, dodge fatigue, and signature buffs/grabs.
@@ -19,7 +19,7 @@ Apply a **configurable monotonic safety margin / ping-aware buffer** (`ping_buff
 ### Verified Code Inventory (Executable ADR)
 | Concept / Pattern | Symbol or Path | Owning Layer | Why It Fits |
 | :--- | :--- | :--- | :--- |
-| Drill Catalog | `scripts/mods/darktide_timing_trainer/core/drill_catalog.lua` | `core` | Declarative data driving all 22 V1 drills |
+| Drill Catalog | `scripts/mods/darktide_timing_trainer/core/drill_catalog.lua` | `core` | Declarative data driving all 23 V1 drills |
 | Geometry Math | `scripts/mods/darktide_timing_trainer/core/math_geo.lua` | `core` | Shared XY dodge-angle calculation |
 | Evaluator 1 | `scripts/mods/darktide_timing_trainer/core/evaluators/single_cue_evaluator.lua` | `core` | Reused across 8 single-cue drills |
 | Evaluator 2 | `scripts/mods/darktide_timing_trainer/core/evaluators/intercept_push_evaluator.lua` | `core` | Reused across Hound, Armored Hound, Poxburster |

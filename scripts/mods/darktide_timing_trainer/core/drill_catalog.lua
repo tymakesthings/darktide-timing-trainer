@@ -1,4 +1,4 @@
---- Declarative catalog of all 22 V1 timing drills (spec/02-drill-catalog.md).
+--- Declarative catalog of all 23 V1 timing drills (spec/02-drill-catalog.md).
 -- Breed names and lag-comp factors are sourced from Darktide 1.14.3 (185d23f0).
 -- Default angles, distances, windows, and mastery streaks are tunable coaching presets.
 
@@ -232,11 +232,23 @@ local DRILLS = {
 		mastery_streak = 3,
 	},
 	{
-		id = "rager_combo",
+		id = "dreg_rager",
 		phase = 2,
 		archetype = "RHYTHM_LOOP",
-		display_name_key = "drill_rager_combo",
-		breeds = { "cultist_berzerker", "renegade_berzerker" },
+		display_name_key = "drill_dreg_rager",
+		breeds = { "cultist_berzerker" },
+		default_spawn = { angle_preset = "front", min_dist_m = 4, max_dist_m = 6 },
+		preset_defaults = { angle_preset = "front", loop_duration_s = 20 },
+		comp_factor = 1.0,
+		loop_duration_s = 20,
+		mastery_streak = 5,
+	},
+	{
+		id = "scab_rager",
+		phase = 2,
+		archetype = "RHYTHM_LOOP",
+		display_name_key = "drill_scab_rager",
+		breeds = { "renegade_berzerker" },
 		default_spawn = { angle_preset = "front", min_dist_m = 4, max_dist_m = 6 },
 		preset_defaults = { angle_preset = "front", loop_duration_s = 20 },
 		comp_factor = 1.0,

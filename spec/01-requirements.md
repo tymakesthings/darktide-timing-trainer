@@ -120,7 +120,7 @@ Stable requirement IDs (`GATE-*`, `SPAWN-*`, `RESET-*`, `EVAL-*`, `PING-*`, `PAR
   - *Verification:* Layer 1 evaluator unit test + Layer 3 in-game parry check.
 
 ### 4.7 Drill Catalog & Global Modifiers (Tier 2)
-- **`DRILL-1`:** Load all 22 V1 drills declaratively from `core/drill_catalog.lua` as documented in [02-drill-catalog.md](./02-drill-catalog.md).
+- **`DRILL-1`:** Load all 23 V1 drills declaratively from `core/drill_catalog.lua` as documented in [02-drill-catalog.md](./02-drill-catalog.md).
   - *Negative case:* Selecting an unknown drill ID MUST return `ERR_UNKNOWN_DRILL_ID` without altering the active drill.
   - *Verification:* Layer 1 catalog schema validator.
 - **`DRILL-2`:** Provide a global **Horde Clutter** modifier (`clutter_count`, integer `0..15`, default `0`) that spawns `clutter_count` `chaos_poxwalker` units orbiting at `4..8m` to simulate realistic dodge-lane congestion and audio mixing on any drill.
