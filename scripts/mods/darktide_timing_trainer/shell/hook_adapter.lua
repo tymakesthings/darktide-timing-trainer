@@ -41,13 +41,22 @@ local function now_s()
 	return Managers and Managers.time and Managers.time:time("gameplay") or 0
 end
 
-function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
+function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed, is_owned_unit)
 	local hook_status = {}
+	local applied_hooks = {}
 	local pending_release = { netted = false, knocked_down = false }
 
 	local function safe_hook_require(hook_id, path, fn)
 		local ok, err = pcall(function()
-			mod:hook_require(path, fn)
+			-- mod:hook_require invokes its callback on EVERY require() of `path` (e.g., minion_attack
+			-- is required by 25+ enemy actions). Guard with applied_hooks so each target is hooked once.
+			mod:hook_require(path, function(instance)
+				if applied_hooks[hook_id] then
+					return
+				end
+				applied_hooks[hook_id] = true
+				fn(instance)
+			end)
 		end)
 		hook_status[hook_id] = ok
 		if not ok then
@@ -78,6 +87,17 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				return func(scenario_system, player, scenario_data, step_data, t)
 			end)
 		end
+	end)
+
+	-- 1b. Isolate ambient Psykhanium enemies (SPK-3): when a drill is active, only owned units
+	-- may select a target. Ambient Meat Grinder enemies stay passive without despawning them.
+	safe_hook_require("minion_perception_isolation", "scripts/extension_systems/perception/minion_perception_extension", function(MinionPerceptionExtension)
+		mod:hook(MinionPerceptionExtension, "_update_target_selection", function(func, self, unit, side, target_units, perception_component, breed, dt, t, force_new_target_attempt, force_new_target_attempt_config)
+			if is_drill_active() and is_owned_unit and not is_owned_unit(unit) then
+				return nil
+			end
+			return func(self, unit, side, target_units, perception_component, breed, dt, t, force_new_target_attempt, force_new_target_attempt_config)
+		end)
 	end)
 
 	-- 2. Trapper (renegade_netgunner): stash unit in enter() because _start_aiming() has no unit param

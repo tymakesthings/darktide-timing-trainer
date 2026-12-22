@@ -71,6 +71,9 @@ local hook_adapter = hook_adapter_mod.new(
 	end,
 	function()
 		return spawner_adapter ~= nil and spawner_adapter.is_unperceivable_suppressed()
+	end,
+	function(unit)
+		return spawner_adapter ~= nil and spawner_adapter.is_owned(unit)
 	end
 )
 
@@ -175,6 +178,7 @@ mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|
 		local res = controller:start(arg)
 		if res.ok then
 			update_halted = false
+			mod:echo("[DTT] Started: " .. tostring(arg))
 		else
 			mod:echo("[DTT] " .. res.code .. ": " .. tostring(res.detail))
 		end
