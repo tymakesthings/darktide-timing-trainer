@@ -391,17 +391,19 @@ function DrillController:stop(reason)
 	if not self._active and next(self._owned_set) == nil then
 		return
 	end
-	if self._state == "AUTO_RELEASE" or self._pending_disable_state ~= nil then
-		self:_perform_release()
-	end
+	local needs_release = self._state == "AUTO_RELEASE" or self._pending_disable_state ~= nil
+	-- Transition to IDLE before releasing so a re-entrant stop() from _perform_release() cannot recurse.
 	self._active = false
 	self._state = "IDLE"
 	self._timer_target_s = nil
 	self._evaluator = nil
+	self._resources_restored_for_rep = false
+	if needs_release then
+		self:_perform_release()
+	end
 	self._active_unit_id = nil
 	self._pending_disable_state = nil
 	self._pending_disable_unit = nil
-	self._resources_restored_for_rep = false
 	self._owned_set = {}
 	self._ports.spawner.despawn_all_owned()
 	self._ports.spawner.set_unperceivable_suppressed(false)

@@ -43,7 +43,7 @@ end
 -- @param dist_m number Desired horizontal distance in meters
 -- @return Result<{ position = Vector3, rotation = Quaternion }, "ERR_NO_NAVMESH_POSITION">
 function M.project(player_pos, camera_forward, angle_deg, dist_m)
-	local nav_world = Managers.state.nav_mesh and Managers.state.nav_mesh:nav_world()
+	local nav_world = Managers and Managers.state and Managers.state.nav_mesh and Managers.state.nav_mesh:nav_world()
 	if not nav_world then
 		return Result.err("ERR_NO_NAVMESH_POSITION", "nav_world unavailable")
 	end

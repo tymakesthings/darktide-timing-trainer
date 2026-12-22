@@ -18,7 +18,7 @@ end
 
 local function raw_player_pose()
 	local unit = get_local_player_unit()
-	if not unit or not ALIVE[unit] then
+	if not unit or not ALIVE or not ALIVE[unit] then
 		return nil, nil, nil
 	end
 	local ude = ScriptUnit.has_extension(unit, "unit_data_system")
@@ -27,7 +27,7 @@ local function raw_player_pose()
 	end
 	local pos = Unit.world_position(unit, 1)
 	local fp = ude:read_component("first_person")
-	local fwd = fp and Quaternion.forward(fp.rotation) or Vector3.forward()
+	local fwd = fp and fp.rotation and Quaternion.forward(fp.rotation) or Vector3.forward()
 	return unit, pos, fwd
 end
 
@@ -53,7 +53,7 @@ function M.new(hook_adapter, mod)
 		end,
 		release_disable = function(disabling_unit, state_name)
 			local unit = get_local_player_unit()
-			if not unit or not ALIVE[unit] then
+			if not unit or not ALIVE or not ALIVE[unit] then
 				return Result.err("ERR_PLAYER_UNIT_MISSING", "cannot release missing player unit")
 			end
 			local ude = ScriptUnit.has_extension(unit, "unit_data_system")
@@ -86,7 +86,7 @@ function M.new(hook_adapter, mod)
 		end,
 		restore_resources = function()
 			local unit = get_local_player_unit()
-			if not unit or not ALIVE[unit] then
+			if not unit or not ALIVE or not ALIVE[unit] then
 				return Result.err("ERR_PLAYER_UNIT_MISSING", "cannot restore missing player unit")
 			end
 			local health_ext = ScriptUnit.has_extension(unit, "health_system")

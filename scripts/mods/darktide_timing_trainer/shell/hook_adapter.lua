@@ -26,8 +26,19 @@ local function to_plain_vec3(v)
 	return { x = v.x, y = v.y, z = v.z }
 end
 
+local function safe_unit_pos(unit)
+	if not unit or not ALIVE or not ALIVE[unit] then
+		return nil
+	end
+	local pos = Unit.world_position(unit, 1)
+	if not pos or not Vector3.is_valid(pos) then
+		return nil
+	end
+	return to_plain_vec3(pos)
+end
+
 local function now_s()
-	return Managers.time and Managers.time:time("gameplay") or 0
+	return Managers and Managers.time and Managers.time:time("gameplay") or 0
 end
 
 function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
@@ -87,7 +98,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				t = t,
 				unit_id = unit,
 				breed_name = "renegade_netgunner",
-				enemy_pos = unit and to_plain_vec3(POSITION_LOOKUP[unit]) or nil,
+				enemy_pos = safe_unit_pos(unit),
 				window_start_ms = 250,
 				window_end_ms = aim_ms + 320,
 			})
@@ -116,7 +127,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				t = t,
 				unit_id = unit,
 				state = "starting",
-				enemy_pos = to_plain_vec3(POSITION_LOOKUP[unit]),
+				enemy_pos = safe_unit_pos(unit),
 			})
 		end)
 		mod:hook_safe(BtChaosHoundLeapAction, "_leap", function(_self, unit, scratchpad)
@@ -135,7 +146,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				t = t,
 				unit_id = unit,
 				breed_name = breed_name,
-				enemy_pos = to_plain_vec3(POSITION_LOOKUP[unit]),
+				enemy_pos = safe_unit_pos(unit),
 				expected_impact_t = t + 0.45,
 			})
 		end)
@@ -169,7 +180,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				t = t,
 				unit_id = unit,
 				breed_name = "cultist_mutant",
-				enemy_pos = to_plain_vec3(POSITION_LOOKUP[unit]),
+				enemy_pos = safe_unit_pos(unit),
 				window_start_ms = 200,
 				window_end_ms = 1800,
 			})
@@ -188,7 +199,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				t = t,
 				unit_id = unit,
 				breed_name = "chaos_poxwalker_bomber",
-				enemy_pos = to_plain_vec3(POSITION_LOOKUP[unit]),
+				enemy_pos = safe_unit_pos(unit),
 				window_start_ms = 0,
 				window_end_ms = lunge_ms,
 			})
@@ -232,7 +243,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				t = t,
 				unit_id = unit,
 				breed_name = "renegade_sniper",
-				enemy_pos = to_plain_vec3(POSITION_LOOKUP[unit]),
+				enemy_pos = safe_unit_pos(unit),
 				window_start_ms = 0,
 				window_end_ms = 1450,
 			})
@@ -248,7 +259,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				t = t,
 				unit_id = unit,
 				breed_name = "renegade_plasma_gunner",
-				enemy_pos = to_plain_vec3(POSITION_LOOKUP[unit]),
+				enemy_pos = safe_unit_pos(unit),
 				window_start_ms = 0,
 				window_end_ms = 750,
 			})
@@ -266,7 +277,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				t = t,
 				unit_id = unit,
 				breed_name = breed and breed.name or "unknown",
-				enemy_pos = to_plain_vec3(POSITION_LOOKUP[unit]),
+				enemy_pos = safe_unit_pos(unit),
 				window_start_ms = 400,
 				window_end_ms = 1600,
 				is_unblockable = action_data and action_data.damage_profile and action_data.damage_profile.unblockable == true or false,
@@ -282,7 +293,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 				kind = "cue_started",
 				t = now_s(),
 				unit_id = attacking_unit,
-				enemy_pos = to_plain_vec3(POSITION_LOOKUP[attacking_unit]),
+				enemy_pos = safe_unit_pos(attacking_unit),
 				window_start_ms = 0,
 				window_end_ms = 900,
 			})
@@ -299,7 +310,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 			local dodge_comp = ude and ude:read_component("dodge_character_state")
 			local fp = ude and ude:read_component("first_person")
 			local local_dir = dodge_comp and to_plain_vec3(dodge_comp.dodge_direction)
-			local cam_fwd = fp and to_plain_vec3(Quaternion.forward(fp.rotation))
+			local cam_fwd = fp and fp.rotation and to_plain_vec3(Quaternion.forward(fp.rotation)) or nil
 			local world_dir = local_dir
 			if local_dir and cam_fwd then
 				local rot_res = math_geo.local_to_world_xy(local_dir, cam_fwd)
@@ -310,7 +321,7 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 			emit({
 				kind = "player_dodge",
 				t = t,
-				player_pos = to_plain_vec3(POSITION_LOOKUP[unit]),
+				player_pos = safe_unit_pos(unit),
 				dodge_dir = world_dir,
 				is_slide = false,
 				consecutive_dodges = dodge_comp and dodge_comp.consecutive_dodges or 0,
@@ -328,11 +339,11 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed)
 			local ude = ScriptUnit.has_extension(unit, "unit_data_system")
 			local fp = ude and ude:read_component("first_person")
 			local dodge_comp = ude and ude:read_component("dodge_character_state")
-			local cam_fwd = fp and to_plain_vec3(Quaternion.forward(fp.rotation))
+			local cam_fwd = fp and fp.rotation and to_plain_vec3(Quaternion.forward(fp.rotation)) or nil
 			emit({
 				kind = "player_dodge",
 				t = t,
-				player_pos = to_plain_vec3(POSITION_LOOKUP[unit]),
+				player_pos = safe_unit_pos(unit),
 				dodge_dir = cam_fwd,
 				is_slide = true,
 				consecutive_dodges = dodge_comp and dodge_comp.consecutive_dodges or 0,

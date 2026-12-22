@@ -15,8 +15,8 @@ function M.new(mod, hook_adapter, player_adapter)
 	local suppress_unperceivable = false
 
 	local function despawn_single(unit)
-		if unit and ALIVE[unit] then
-			local msm = Managers.state and Managers.state.minion_spawn
+		if unit and ALIVE and ALIVE[unit] then
+			local msm = Managers and Managers.state and Managers.state.minion_spawn
 			if msm and msm.despawn_minion then
 				local ok, err = pcall(msm.despawn_minion, msm, unit)
 				if not ok and mod and mod.warning then
@@ -35,7 +35,7 @@ function M.new(mod, hook_adapter, player_adapter)
 			return suppress_unperceivable
 		end,
 		spawn_relative = function(breed_name, angle_deg, dist_m, opts)
-			local msm = Managers.state and Managers.state.minion_spawn
+			local msm = Managers and Managers.state and Managers.state.minion_spawn
 			if not msm or not msm.spawn_minion then
 				return Result.err("ERR_SPAWN_FAILED", "MinionSpawnManager unavailable")
 			end
@@ -79,7 +79,7 @@ function M.new(mod, hook_adapter, player_adapter)
 			suppress_unperceivable = flag == true
 			if suppress_unperceivable then
 				local p_unit = player_adapter.raw_player_pose()
-				local scenario_sys = Managers.state and Managers.state.extension and Managers.state.extension:system("scripted_scenario_system")
+				local scenario_sys = Managers and Managers.state and Managers.state.extension and Managers.state.extension:system("scripted_scenario_system")
 				if p_unit and scenario_sys and scenario_sys.has_scenario_buff and scenario_sys:has_scenario_buff(p_unit, "tg_player_unperceivable") then
 					local ok, err = pcall(scenario_sys.remove_scenario_buff, scenario_sys, p_unit, "tg_player_unperceivable")
 					if not ok and mod and mod.warning then

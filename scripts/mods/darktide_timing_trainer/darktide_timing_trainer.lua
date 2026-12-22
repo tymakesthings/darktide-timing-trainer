@@ -34,6 +34,7 @@ local lifecycle = require("shell.lifecycle")
 
 local controller = nil
 local spawner_adapter = nil
+local update_halted = false
 local runtime_overrides = {}
 local active_drill_index = 1
 local phase1_drills = drill_catalog.list_by_phase(1)
@@ -80,7 +81,7 @@ player_adapter.set_despawn_fn(spawner_adapter.despawn_unit)
 local ports = {
 	clock = {
 		now_s = function()
-			return Managers.time and Managers.time:time("gameplay") or 0
+			return Managers and Managers.time and Managers.time:time("gameplay") or 0
 		end,
 	},
 	gate = gate,
@@ -110,8 +111,16 @@ controller = DrillController.new(ports, {
 lifecycle.attach(mod, controller, diagnostics)
 
 mod.update = function(dt)
-	if controller and controller:is_active() then
-		controller:update(dt)
+	if not update_halted and controller and controller:is_active() then
+		local ok, err = pcall(controller.update, controller, dt)
+		if not ok then
+			update_halted = true
+			mod:error("[DTT][ERR_UPDATE_FAILED] " .. tostring(err))
+			local stop_ok, stop_err = pcall(controller.stop, controller, "update_error")
+			if not stop_ok then
+				mod:error("[DTT][ERR_STOP_FAILED] " .. tostring(stop_err))
+			end
+		end
 	end
 end
 
@@ -128,7 +137,10 @@ mod.kb_start_stop_drill = function()
 	else
 		local spec = phase1_drills[active_drill_index]
 		if spec then
-			controller:start(spec.id)
+			local res = controller:start(spec.id)
+			if res and res.ok then
+				update_halted = false
+			end
 		end
 	end
 end
@@ -161,7 +173,9 @@ end
 mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|dump|spike>", function(sub, arg)
 	if sub == "start" and arg then
 		local res = controller:start(arg)
-		if not res.ok then
+		if res.ok then
+			update_halted = false
+		else
 			mod:echo("[DTT] " .. res.code .. ": " .. tostring(res.detail))
 		end
 	elseif sub == "stop" then
