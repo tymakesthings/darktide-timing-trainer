@@ -44,7 +44,10 @@ function M.new(mod, hook_adapter, player_adapter)
 				return Result.err("ERR_PLAYER_UNIT_MISSING", "local player pose unavailable")
 			end
 
-			local proj_res = navmesh_projection.project(p_pos, cam_fwd, angle_deg, dist_m)
+			local ok_proj, proj_res = pcall(navmesh_projection.project, p_pos, cam_fwd, angle_deg, dist_m)
+			if not ok_proj then
+				return Result.err("ERR_NO_NAVMESH_POSITION", tostring(proj_res))
+			end
 			if not proj_res.ok then
 				return proj_res
 			end

@@ -25,7 +25,7 @@ local function raw_player_pose()
 	if not ude then
 		return nil, nil, nil
 	end
-	local pos = POSITION_LOOKUP[unit]
+	local pos = Unit.world_position(unit, 1)
 	local fp = ude:read_component("first_person")
 	local fwd = fp and Quaternion.forward(fp.rotation) or Vector3.forward()
 	return unit, pos, fwd
