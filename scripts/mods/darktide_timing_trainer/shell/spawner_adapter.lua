@@ -31,6 +31,13 @@ function M.new(mod, hook_adapter, player_adapter)
 		is_owned = function(unit)
 			return unit ~= nil and owned_units[unit] == true
 		end,
+		get_owned_units = function()
+			local list = {}
+			for u, _ in pairs(owned_units) do
+				list[#list + 1] = u
+			end
+			return list
+		end,
 		is_unperceivable_suppressed = function()
 			return suppress_unperceivable
 		end,
@@ -80,7 +87,8 @@ function M.new(mod, hook_adapter, player_adapter)
 			if suppress_unperceivable then
 				local p_unit = player_adapter.raw_player_pose()
 				local scenario_sys = Managers and Managers.state and Managers.state.extension and Managers.state.extension:system("scripted_scenario_system")
-				if p_unit and scenario_sys and scenario_sys.has_scenario_buff and scenario_sys:has_scenario_buff(p_unit, "tg_player_unperceivable") then
+				local has_scenario = scenario_sys and scenario_sys._current_scenario ~= nil
+				if p_unit and has_scenario and scenario_sys.has_scenario_buff and scenario_sys:has_scenario_buff(p_unit, "tg_player_unperceivable") then
 					local ok, err = pcall(scenario_sys.remove_scenario_buff, scenario_sys, p_unit, "tg_player_unperceivable")
 					if not ok and mod and mod.warning then
 						mod:warning("[DTT] remove_scenario_buff failed: " .. tostring(err))

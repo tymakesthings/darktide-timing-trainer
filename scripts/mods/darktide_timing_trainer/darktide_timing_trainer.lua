@@ -173,7 +173,7 @@ mod.kb_toggle_hud = function()
 	hud.set_visible(not cur and controller:is_active())
 end
 
-mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|dump|spike>", function(sub, arg)
+mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|dump|spike|debug>", function(sub, arg)
 	if sub == "start" and arg then
 		local res = controller:start(arg)
 		if res.ok then
@@ -220,7 +220,41 @@ mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|
 		if not run_ok then
 			mod:echo("[DTT] spike.run_checks failed: " .. tostring(run_err))
 		end
+	elseif sub == "debug" then
+		local p_unit = player_adapter.raw_player_pose()
+		local scenario_sys = Managers and Managers.state and Managers.state.extension and Managers.state.extension:system("scripted_scenario_system")
+		local has_scenario = scenario_sys and scenario_sys._current_scenario ~= nil
+		local has_unperc = "n/a"
+		if p_unit and has_scenario and scenario_sys.has_scenario_buff then
+			has_unperc = tostring(scenario_sys:has_scenario_buff(p_unit, "tg_player_unperceivable") and true or false)
+		end
+		local ai_ext = p_unit and ScriptUnit.has_extension(p_unit, "attack_intensity_system")
+		local can_disable_atk = (ai_ext and ai_ext.attack_allowed) and tostring(ai_ext:attack_allowed("disabling")) or "n/a"
+		local buff_ext = p_unit and ScriptUnit.has_extension(p_unit, "buff_system")
+		local is_undisableable = (buff_ext and buff_ext.has_keyword) and tostring(buff_ext:has_keyword("undisableable")) or "n/a"
+		local owned = spawner_adapter.get_owned_units()
+		mod:echo(string.format("[DTT DBG] active=%s halted=%s owned=%d unperc_supp=%s has_unperc=%s atk_disabling=%s undisableable=%s",
+			tostring(controller:is_active()), tostring(update_halted), #owned,
+			tostring(spawner_adapter.is_unperceivable_suppressed()), has_unperc, can_disable_atk, is_undisableable))
+		local t_now = (Managers and Managers.time and Managers.time.has_timer and Managers.time:has_timer("gameplay")) and Managers.time:time("gameplay") or 0
+		for i = 1, #owned do
+			local u = owned[i]
+			local alive = ALIVE and ALIVE[u] or false
+			local bb = alive and BLACKBOARDS and BLACKBOARDS[u]
+			local pc = bb and bb.perception
+			local bc = bb and bb.behavior
+			local net_cd = (bc and type(bc.shoot_net_cooldown) == "number") and string.format("%.1f", bc.shoot_net_cooldown - t_now) or "n/a"
+			mod:echo(string.format("[DTT DBG] unit[%d] alive=%s aggro=%s has_tgt=%s tgt_is_player=%s dist=%.1f los=%s net_ready=%s net_cd=%s",
+				i, tostring(alive),
+				tostring(pc and pc.aggro_state or "nil"),
+				tostring(pc ~= nil and pc.target_unit ~= nil),
+				tostring(p_unit ~= nil and pc ~= nil and pc.target_unit == p_unit),
+				tonumber(pc and pc.target_distance or -1),
+				pc ~= nil and tostring(pc.has_line_of_sight) or "nil",
+				bc ~= nil and tostring(bc.net_is_ready) or "nil",
+				net_cd))
+		end
 	else
-		mod:echo("[DTT] Usage: /dtt <start <id>|stop|list|ping <ms>|clutter <n>|dump|spike>")
+		mod:echo("[DTT] Usage: /dtt <start <id>|stop|list|ping <ms>|clutter <n>|dump|spike|debug>")
 	end
 end)
