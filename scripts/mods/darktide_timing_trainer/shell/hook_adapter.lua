@@ -100,12 +100,14 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed, is_o
 		end)
 	end)
 
-	-- 2. Trapper (renegade_netgunner): stash unit in enter() because _start_aiming() has no unit param
+	-- 2. Trapper (renegade_netgunner): stash unit BEFORE enter() runs because enter() calls
+	-- _start_aiming() synchronously (bt_shoot_net_action.lua:56) and _start_aiming() has no unit param.
 	safe_hook_require("bt_shoot_net_action", "scripts/extension_systems/behavior/nodes/actions/bt_shoot_net_action", function(BtShootNetAction)
-		mod:hook_safe(BtShootNetAction, "enter", function(_self, unit, _breed, _bb, scratchpad, _ad, _t)
-			if scratchpad then
+		mod:hook(BtShootNetAction, "enter", function(func, self, unit, breed, blackboard, scratchpad, action_data, t)
+			if is_drill_active() and scratchpad then
 				scratchpad._dtt_unit = unit
 			end
+			return func(self, unit, breed, blackboard, scratchpad, action_data, t)
 		end)
 		mod:hook_safe(BtShootNetAction, "_start_aiming", function(_self, t, scratchpad, action_data)
 			if not is_drill_active() then
