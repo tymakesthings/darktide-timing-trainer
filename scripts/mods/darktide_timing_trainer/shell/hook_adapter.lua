@@ -288,21 +288,73 @@ function M.new(mod, on_event, is_drill_active, is_unperceivable_suppressed, is_o
 		end)
 	end)
 
-	-- 7. Melee Overheads & Backstab cue
+	-- Extract exact hit window from Darktide 1.14.3 action_data timings (handles single hit,
+	-- Rager multi-hit combos, and sweep {start, end} tables). Falls back to 400..1600ms if missing.
+	local function extract_melee_window_ms(scratchpad, action_data)
+		local attack_event = scratchpad and scratchpad.attack_event
+		if not attack_event or not action_data then
+			return 400, 1600, nil
+		end
+		local first_s, last_s
+		local wanted_type = type(action_data.attack_type) == "table" and action_data.attack_type[attack_event] or action_data.attack_type
+		if wanted_type == "sweep" and action_data.attack_sweep_damage_timings then
+			local sweep = action_data.attack_sweep_damage_timings[attack_event]
+			if type(sweep) == "table" and sweep[1] ~= nil then
+				if type(sweep[1]) == "table" then
+					local last_pair = sweep[#sweep]
+					first_s = tonumber(sweep[1][1])
+					last_s = type(last_pair) == "table" and tonumber(last_pair[2]) or nil
+				else
+					first_s = tonumber(sweep[1])
+					last_s = tonumber(sweep[2])
+				end
+			end
+		elseif action_data.attack_anim_damage_timings then
+			local timing = action_data.attack_anim_damage_timings[attack_event]
+			if type(timing) == "number" then
+				first_s, last_s = timing, timing
+			elseif type(timing) == "table" and #timing > 0 then
+				first_s = tonumber(timing[1])
+				last_s = tonumber(timing[#timing])
+			end
+		end
+		if not first_s or not last_s then
+			return 400, 1600, attack_event
+		end
+		local lead_in_s = 0.55
+		local start_ms = math.max(0, math.floor((first_s - lead_in_s) * 1000 + 0.5))
+		local end_ms = math.max(start_ms + 100, math.floor(last_s * 1000 + 0.5))
+		return start_ms, end_ms, attack_event
+	end
+
+	-- 7. Melee Overheads, Rager Flurries & Backstab cue
 	safe_hook_require("bt_melee_attack_action", "scripts/extension_systems/behavior/nodes/actions/bt_melee_attack_action", function(BtMeleeAttackAction)
-		mod:hook_safe(BtMeleeAttackAction, "enter", function(_self, unit, breed, _bb, _sp, action_data, t)
+		mod:hook_safe(BtMeleeAttackAction, "enter", function(_self, unit, breed, _bb, scratchpad, action_data, t)
 			if not is_drill_active() then
 				return
 			end
+			local win_start_ms, win_end_ms, attack_event = extract_melee_window_ms(scratchpad, action_data)
 			emit({
 				kind = "cue_started",
 				t = t,
 				unit_id = unit,
 				breed_name = breed and breed.name or "unknown",
+				attack_event = attack_event,
 				enemy_pos = safe_unit_pos(unit),
-				window_start_ms = 400,
-				window_end_ms = 1600,
+				window_start_ms = win_start_ms,
+				window_end_ms = win_end_ms,
 				is_unblockable = action_data and action_data.damage_profile and action_data.damage_profile.unblockable == true or false,
+			})
+		end)
+		mod:hook_safe(BtMeleeAttackAction, "leave", function(_self, unit, _breed, _bb, _sp, _ad, t, reason, destroy)
+			if not is_drill_active() or reason ~= "done" or destroy then
+				return
+			end
+			emit({
+				kind = "attack_resolved",
+				t = t,
+				unit_id = unit,
+				outcome = "missed",
 			})
 		end)
 	end)
