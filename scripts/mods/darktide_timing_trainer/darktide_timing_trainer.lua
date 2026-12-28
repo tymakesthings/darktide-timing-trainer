@@ -6,6 +6,14 @@ local mod = get_mod("darktide_timing_trainer")
 -- DMF does not add the mod directory to Lua's package.path. Install a narrow loader shim
 -- so mod-local require("core.*"), require("ports.*"), and require("shell.*") resolve via
 -- mod:io_dofile while keeping core/ untouched and testable under standalone LuaJIT.
+-- Clear mod-local entries from package.loaded on every load so DMF hot-reload (Ctrl+Shift+R)
+-- picks up changes in core/, ports/, and shell/ instead of serving stale cached modules.
+for k, _ in pairs(package.loaded) do
+	if type(k) == "string" and (k:match("^core%.") or k:match("^ports%.") or k:match("^shell%.")) then
+		package.loaded[k] = nil
+	end
+end
+
 local MOD_ROOT_PREFIX = "darktide_timing_trainer/scripts/mods/darktide_timing_trainer/"
 local mod_searchers = package.searchers or package.loaders
 if mod_searchers and not mod._dtt_loader_installed then
