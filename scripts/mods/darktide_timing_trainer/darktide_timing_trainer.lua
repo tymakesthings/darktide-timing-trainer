@@ -35,6 +35,7 @@ local lifecycle = require("shell.lifecycle")
 local controller = nil
 local spawner_adapter = nil
 local update_halted = false
+local trace_events = false
 local runtime_overrides = {}
 local active_drill_index = 1
 local phase1_drills = drill_catalog.list_by_phase(1)
@@ -62,6 +63,10 @@ local hud = hud_element_trainer.new(mod)
 local hook_adapter = hook_adapter_mod.new(
 	mod,
 	function(ev)
+		if trace_events and type(ev) == "table" then
+			local owned_tag = ev.unit_id == nil and "nil" or (spawner_adapter and spawner_adapter.is_owned(ev.unit_id) and "owned" or "other")
+			mod:echo(string.format("[DTT EVT] %s unit=%s outcome=%s", tostring(ev.kind), owned_tag, tostring(ev.outcome or "-")))
+		end
 		if controller then
 			controller:handle_event(ev)
 		end
@@ -173,7 +178,7 @@ mod.kb_toggle_hud = function()
 	hud.set_visible(not cur and controller:is_active())
 end
 
-mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|dump|spike|debug>", function(sub, arg)
+mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|dump|spike|debug|trace>", function(sub, arg)
 	if sub == "start" and arg then
 		local res = controller:start(arg)
 		if res.ok then
@@ -233,8 +238,10 @@ mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|
 		local buff_ext = p_unit and ScriptUnit.has_extension(p_unit, "buff_system")
 		local is_undisableable = (buff_ext and buff_ext.has_keyword) and tostring(buff_ext:has_keyword("undisableable")) or "n/a"
 		local owned = spawner_adapter.get_owned_units()
-		mod:echo(string.format("[DTT DBG] active=%s halted=%s owned=%d unperc_supp=%s has_unperc=%s atk_disabling=%s undisableable=%s",
-			tostring(controller:is_active()), tostring(update_halted), #owned,
+		local reps = controller:recent_reps(5)
+		mod:echo(string.format("[DTT DBG] active=%s halted=%s owned=%d reps=%d hud=%s log=%s trace=%s unperc_supp=%s has_unperc=%s atk_disabling=%s undisableable=%s",
+			tostring(controller:is_active()), tostring(update_halted), #owned, #reps,
+			tostring(mod:get("hud_enabled")), tostring(mod:get("log_reps_to_console")), tostring(trace_events),
 			tostring(spawner_adapter.is_unperceivable_suppressed()), has_unperc, can_disable_atk, is_undisableable))
 		local t_now = (Managers and Managers.time and Managers.time.has_timer and Managers.time:has_timer("gameplay")) and Managers.time:time("gameplay") or 0
 		for i = 1, #owned do
@@ -254,7 +261,10 @@ mod:command("dtt", "Darktide Timing Trainer: /dtt <start|stop|list|ping|clutter|
 				bc ~= nil and tostring(bc.net_is_ready) or "nil",
 				net_cd))
 		end
+	elseif sub == "trace" then
+		trace_events = not trace_events
+		mod:echo("[DTT] Event trace: " .. (trace_events and "ON" or "OFF"))
 	else
-		mod:echo("[DTT] Usage: /dtt <start <id>|stop|list|ping <ms>|clutter <n>|dump|spike|debug>")
+		mod:echo("[DTT] Usage: /dtt <start <id>|stop|list|ping <ms>|clutter <n>|dump|spike|debug|trace>")
 	end
 end)
